@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Inlotrans — Control de Cargues Pepsico</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Inlotrans S.A.S — Cargues Planta Pepsico</h1>
+      <div class="small">Control de despachos y tiempos muertos</div>
+    </div>
+    <div style="text-align:right">
+      <div class="small">Usuario: <b>Supervisor</b></div>
+      <div class="small">Versión: 2.0</div>
+    </div>
+  </header>
+
+  <form id="mainForm" onsubmit="return false;">
+    <div class="row">
+      <div class="col">
+        <label>📅 Fecha</label>
+        <input type="date" id="fecha" required />
+      </div>
+      <div class="col">
+        <label>🕒 Turno</label>
+        <select id="turno" required>
+          <option value="">-- Seleccione turno --</option>
+          <option>6:00 A.M. - 2:00 P.M.</option>
+          <option>2:00 P.M. - 10:00 P.M.</option>
+          <option>10:00 P.M. - 6:00 A.M.</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label>👤 Coordinador</label>
+        <input type="text" id="coordinador" placeholder="Ej: Jensy Rodriguez" />
+      </div>
+      <div class="col">
+        <label>📷 Foto del documento (opcional)</label>
+        <input type="file" id="fotoDocumento" accept="image/*" />
+      </div>
+    </div>
+
+    <hr/>
+    <label>Detalle de cargues</label>
+    <div id="addCarga" class="add">＋ Agregar cargue</div>
+    <div id="cargasList" class="cards"></div>
+
+    <div class="summary">
+      <div>Total cargues: <span id="totalCargues">0</span></div>
+      <div>Total cajas: <span id="totalCajas">0</span></div>
+      <div>Total funcionarios: <span id="totalFunc">0</span></div>
+      <div>Promedio cajas/hombre: <span id="promCajas">0</span></div>
+      <div>Cargues con tiempo muerto: <span id="carguesTM">0</span></div>
+      <div>Total tiempo muerto (min): <span id="totalTM">0</span></div>
+    </div>
+
+    <!-- Meta (añadido, sin cambiar diseño) -->
+    <div class="summary" id="metaBox" style="display:none;margin-top:10px;">
+      <label>🎯 Meta de cajas</label>
+      <input type="number" id="metaInput" value="4000" style="margin-top:5px;">
+      <div style="font-size:14px;margin-top:5px;">
+        Progreso: <b><span id="metaPorc">0%</span></b>
+      </div>
+      <div style="width:100%;height:14px;background:#cccccc66;border-radius:8px;margin-top:4px;">
+        <div id="metaBar" style="height:100%;width:0%;background:var(--verde,#009C39);border-radius:8px;transition:.4s;"></div>
+      </div>
+    </div>
+    <!-- fin meta -->
+
+    <label>📝 Observaciones de la jornada</label>
+    <textarea id="obsJornada" rows="3"></textarea>
+
+    <div style="text-align:right;margin-top:10px;">
+      <button class="btn ghost" id="guardarBtn">Guardar borrador</button>
+      <button class="btn primary" id="enviarBtn">Enviar informe</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modal (igual que el tuyo) -->
+<div class="modal-back" id="modalBack">
+  <div class="modal">
+    <div class="close-x" id="closeModal">✕</div>
+    <h2 style="color:var(--verde);margin-top:0">Nuevo cargue</h2>
+    <div class="grid">
+      <div><label>📍 Destino *</label><input id="destino"></div>
+      <div><label>🚚 Tipo vehículo *</label>
+        <select id="tipoVeh"><option>Tráiler</option><option>Camión</option></select></div>
+      <div><label>🔎 Placa *</label><input id="placa"></div>
+      <div><label>⚓ Muelle *</label>
+        <select id="muelle"><option>Muelle 1</option><option>Muelle 2</option><option>Muelle 3</option></select></div>
+      <div><label>Inicio cargue *</label><input type="datetime-local" id="horaInicio"></div>
+      <div><label>Fin cargue *</label><input type="datetime-local" id="horaFin"></div>
+      <div><label>📦 Cajas *</label><input type="number" id="cantidad"></div>
+      <div><label>👥 Funcionarios *</label><input type="number" id="funcionarios"></div>
+      <div class="full"><label>Cajas/hombre</label><input id="cajasPorFuncionario" readonly></div>
+
+      <div class="full">
+        <label>⏸️ ¿Se generó tiempo muerto?</label>
+        <div><label><input type="radio" name="tm" value="Si"> Sí</label>
+             <label><input type="radio" name="tm" value="No" checked> No</label></div>
+      </div>
+
+      <div id="tmFields" class="full hidden">
+        <label>🕒 Hora inicio TM *</label><input type="time" id="tmInicio">
+        <label>🕒 Hora fin TM *</label><input type="time" id="tmFin">
+        <label>⏱ Duración TM (min)</label><input type="number" id="tmDuracion" readonly>
+        <label>📝 Motivo *</label><textarea id="motivoTM" rows="2"></textarea>
+      </div>
+
+      <div class="full"><label>📷 Foto cargue (opcional)</label><input type="file" id="fotoCarga" accept="image/*"></div>
+    </div>
+    <div style="text-align:center;margin-top:10px;">
+      <button class="btn ghost" id="cancelModal">Cancelar</button>
+      <button class="btn primary" id="saveCarga">Guardar cargue</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------
+   Helpers y variables
+   --------------------------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+let cargas = [];
+
+// App Script URL que me diste (se usa al enviar)
+const API_URL = 'https://script.google.com/macros/s/AKfycbwV_rHn8K2OFbpg53CoGQB4LZ8gK2dL_6EDaUA2-fQvu5-WrxhvKukYUlA7nPV-xat-/exec';
+
+// Versión del formulario (se incluye en cada envío)
+const FORM_VERSION = '2.0';
+
+// Convertir file -> base64 (para fotos opcionales)
+function fileToBase64(f){return new Promise(r=>{if(!f)r(null);const rd=new FileReader();rd.onload=()=>r(rd.result);rd.readAsDataURL(f);});}
+
+/* ---------------------------
+   Modal y UI original (sin cambios)
+   --------------------------- */
+// Modal
+const modalBack=$('#modalBack');
+$('#addCarga').onclick=()=>openModal();
+$('#closeModal').onclick=$('#cancelModal').onclick=()=>modalBack.style.display='none';
+function openModal(){
+  modalBack.style.display='flex';
+  $('#destino').value='';$('#tipoVeh').value='Tráiler';$('#placa').value='';
+  $('#muelle').value='Muelle 1';$('#horaInicio').value='';$('#horaFin').value='';
+  $('#cantidad').value='';$('#funcionarios').value='';$('#cajasPorFuncionario').value='';
+  $$('input[name=tm]').forEach(r=>r.checked=r.value==='No');$('#tmFields').classList.add('hidden');
+}
+
+// TM show/hide y duración automática
+$$('input[name=tm]').forEach(r=>r.onchange=()=>$('#tmFields').classList.toggle('hidden',r.value!=='Si'));
+$('#tmInicio').onchange=$('#tmFin').onchange=()=>{
+  const s=$('#tmInicio').value, e=$('#tmFin').value;
+  if(s&&e){const [sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number);
+  const mins=(eh*60+em)-(sh*60+sm);$('#tmDuracion').value=mins>0?mins:'';}
+};
+
+// cajas por funcionario
+$('#cantidad').oninput=$('#funcionarios').oninput=()=> {
+  const c=+$('#cantidad').value||0,f=+$('#funcionarios').value||0;
+  $('#cajasPorFuncionario').value=f?(c/f).toFixed(2)+' cajas/hombre':'';
+};
+
+/* ---------------------------
+   Guardar cargue (igual)
+   --------------------------- */
+$('#saveCarga').onclick=async()=>{
+  const tm=$('input[name=tm]:checked').value;
+  const c={
+    id:Date.now(),destino:$('#destino').value,placa:$('#placa').value,tipoVeh:$('#tipoVeh').value,
+    muelle:$('#muelle').value,horaInicio:$('#horaInicio').value,horaFin:$('#horaFin').value,
+    cantidad:+$('#cantidad').value||0,funcionarios:+$('#funcionarios').value||0,
+    cajasPorFuncionario:+$('#funcionarios').value?(+$('#cantidad').value / +$('#funcionarios').value):0,
+    tiempoMuerto:tm==='Si',tmInicio:$('#tmInicio').value,tmFin:$('#tmFin').value,
+    duracionTM:tm==='Si'?+$('#tmDuracion').value:0,motivoTM:$('#motivoTM').value,
+    foto:$('#fotoCarga').files[0]?await fileToBase64($('#fotoCarga').files[0]):null
+  };
+  cargas.push(c);render();modalBack.style.display='none';
+};
+
+/* ---------------------------
+   Render y resumen
+   --------------------------- */
+function render(){
+  const div=$('#cargasList');div.innerHTML='';
+  cargas.forEach(c=>{
+    const el=document.createElement('div');el.className='card';
+    el.innerHTML=`<b>${c.destino}</b> — ${c.placa}<br>
+    ${c.tipoVeh} | Muelle ${c.muelle}<br>
+    Cajas: ${c.cantidad} | Func: ${c.funcionarios}<br>
+    ${c.tiempoMuerto?`⏸️ TM ${c.duracionTM}min — ${c.motivoTM}`:'Sin TM'}<br>
+    <button class="btn ghost" data-id="${c.id}">Eliminar</button>`;
+    el.querySelector('button').onclick=()=>{cargas=cargas.filter(x=>x.id!==c.id);render();};
+    div.append(el);
+  });
+  const totC=cargas.length,
+        totCx=cargas.reduce((s,c)=>s+(c.cantidad||0),0),
+        totF=cargas.reduce((s,c)=>s+(c.funcionarios||0),0),
+        totTM=cargas.reduce((s,c)=>s+(c.duracionTM||0),0),
+        prom=totF?(totCx/totF).toFixed(2):0;
+  $('#totalCargues').textContent=totC;
+  $('#totalCajas').textContent=totCx;
+  $('#totalFunc').textContent=totF;
+  $('#totalTM').textContent=totTM;
+  $('#promCajas').textContent=prom;
+  $('#carguesTM').textContent=cargas.filter(c=>c.tiempoMuerto).length;
+
+  // meta UI
+  toggleMeta();
+  actualizarMeta();
+}
+
+/* ---------------------------
+   Borrador local
+   --------------------------- */
+$('#guardarBtn').onclick=()=>{
+  const draft={fecha:$('#fecha').value,turno:$('#turno').value,coord:$('#coordinador').value,cargas};
+  localStorage.setItem('inlotrans_draft',JSON.stringify(draft));
+  alert('Borrador guardado.');
+};
+
+// cargar borrador (al iniciar)
+(function(){
+  const d=localStorage.getItem('inlotrans_draft');if(!d)return;
+  try{const j=JSON.parse(d);$('#fecha').value=j.fecha||'';$('#turno').value=j.turno||'';$('#coordinador').value=j.coord||'';cargas=j.cargas||[];render();}catch{}
+})();
+
+/* ---------------------------
+   META: mostrar/actualizar (sin tocar estilo)
+   --------------------------- */
+function toggleMeta(){
+  $('#metaBox').style.display = cargas.length ? 'block' : 'none';
+}
+function actualizarMeta(){
+  const meta = +$('#metaInput').value || 0;
+  const total = +$('#totalCajas').textContent || 0;
+  const porc = meta ? Math.min((total/meta)*100,100).toFixed(1) : 0;
+  $('#metaPorc').textContent = porc + '%';
+  $('#metaBar').style.width = porc + '%';
+}
+$('#metaInput').oninput = actualizarMeta;
+
+/* ---------------------------
+   Envío: ahora apunta al Apps Script y agrega metadatos
+   --------------------------- */
+function generateReportId(){
+  // ID legible único: timestamp + 4 chars aleatorios
+  const ts = Date.now().toString(36);
+  const rnd = Math.random().toString(36).slice(2,6);
+  return `rep_${ts}_${rnd}`;
+}
+
+$('#enviarBtn').onclick=async()=>{
+  // validaciones básicas
+  if(!$('#fecha').value||!$('#turno').value||!$('#coordinador').value){
+    alert('Complete los campos principales');return;
+  }
+  if(cargas.length===0){
+    if(!confirm('No hay cargues agregados. ¿Deseas enviar el informe igual?')) return;
+  }
+
+  // preparar foto del documento si existe
+  const docFile = $('#fotoDocumento').files[0];
+  let docBase64 = null;
+  if(docFile){
+    try{ docBase64 = await fileToBase64(docFile); }catch(e){ console.warn('Error al leer foto documento',e); }
+  }
+
+  // metadatos automáticos solicitados
+  const payload = {
+    // formulario
+    fecha: $('#fecha').value,
+    turno: $('#turno').value,
+    coordinador: $('#coordinador').value,
+    observaciones: $('#obsJornada').value || '',
+    cargas: cargas,
+    documentoFoto: docBase64, // puede ser null
+
+    // metadatos automáticos
+    enviadoEn: new Date().toISOString(),          // fecha y hora automática
+    enviadoPor: $('#coordinador').value || 'Supervisor', // quien envía
+    formVersion: FORM_VERSION,                    // número de versión del formulario
+    reportId: generateReportId()                  // id único del reporte
+  };
+
+  // UI: feedback
+  $('#enviarBtn').disabled=true;
+  const prevText = $('#enviarBtn').textContent;
+  $('#enviarBtn').textContent='Enviando...';
+
+  try{
+    const res = await fetch(API_URL, {
+      method:'POST',
+      mode: 'cors',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    // Intentamos leer texto JSON/Texto de respuesta de Apps Script
+    let text;
+    try{ text = await res.text(); }catch(e){ text = ''; }
+
+    if(res.ok){
+      alert('Enviado con éxito ✔️\nID reporte: ' + payload.reportId + (text?('\nRespuesta: '+text):''));
+      // opcional: limpiar formulario (solo si quieres)
+      // location.reload(); // o limpiar campos manualmente
+    } else {
+      alert('Error al enviar. Respuesta del servidor:\n' + (text||res.statusText));
+    }
+  }catch(e){
+    alert('Error de conexión: ' + e.message);
+  }finally{
+    $('#enviarBtn').disabled=false;
+    $('#enviarBtn').textContent=prevText;
+  }
+};
+</script>
+</body>
+</html>
